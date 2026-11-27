@@ -18,6 +18,7 @@ PSEUDOPROB_EPSILON = 1e-30
 HUMAN_OASIS_DB_PATH = os.path.join(os.path.dirname(__file__), 'resources', 'OASis_9mers_v1_10perc_subjects.txt.gz')
 HUMAN_REFERENCE_DB_PATH = os.path.join(os.path.dirname(__file__), 'resources', 'uniprotkb_proteome_UP000005640_2025_04_21.fasta.gz')
 HUMAN_SWISSPROT_DB_PATH = os.path.join(os.path.dirname(__file__), 'resources', 'uniprot_sprot_human.fasta.gz')
+HUMAN_SWISSPROT_HIGH_PLDDT_DB_PATH = os.path.join(os.path.dirname(__file__), 'resources', 'uniprot_sprot_human_9mers_plddt70.txt.gz')
 
 TEXT_EXTENSIONS = ('.txt', '.txt.gz')
 FASTA_EXTENSIONS = ('.fa.gz', '.fasta.gz', '.fa', '.fasta')
@@ -31,7 +32,7 @@ BLOSUM62 = BLOSUM62.to_dict(orient='index')
 def init_db(db_path: str, peptide_length=None, ignored_peptides: Sequence[str] = None, ignored_ids: Sequence[str] = None, verbose=True) -> 'PrombDB':
     """Initialize database from given path (.txt.gz, one peptide per line)
 
-    Pre-packaged databases are available as constants: "human-oas", "human-swissprot"
+    Pre-packaged databases are available as constants: "human-oas", "human-swissprot", "human-swissprot-high-plddt-9mers"
 
     peptide_length needs to be provided when loading a .fasta.gz database
     """
@@ -43,8 +44,12 @@ def init_db(db_path: str, peptide_length=None, ignored_peptides: Sequence[str] =
         db_path = HUMAN_REFERENCE_DB_PATH
     elif db_path.lower() == "human-swissprot":
         db_path = HUMAN_SWISSPROT_DB_PATH
+    elif db_path.lower() == "human-swissprot-high-plddt-9mers":
+        # the 9-mers of human-swissprot that occur at least once with a mean AlphaFold pLDDT >= 70;
+        # already one peptide per line, so no peptide_length is needed
+        db_path = HUMAN_SWISSPROT_HIGH_PLDDT_DB_PATH
     elif '.' not in db_path:
-        raise ValueError(f'Unknown database {db_path}, use "human-reference", "human-swissprot", "human-oas", or provide a file path (txt or fasta)')
+        raise ValueError(f'Unknown database {db_path}, use "human-reference", "human-swissprot", "human-swissprot-high-plddt-9mers", "human-oas", or provide a file path (txt or fasta)')
     # Load database from disk
     if db_path.endswith(TEXT_EXTENSIONS):
         if peptide_length is not None:
@@ -365,7 +370,7 @@ class PrombDB:
             nearest_peptides=nearest_peptides,
             ignore_wildtype=True
         )
-        return (1 - mutation_freqs.sum(axis=1)).tolist()
+        return 1 - mutation_freqs.sum(axis=1)
 
     def suggest_point_mutant_candidates(self, seq: str, nearest_peptides=1, allowed_amino_acids='ACDEFGHIKLMNPQRSTVWY') -> list[str]:
         """Suggest point mutant sequences for a given sequence to reduce the avg distance to nearest reference peptides
